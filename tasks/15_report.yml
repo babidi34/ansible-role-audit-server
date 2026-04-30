@@ -1,0 +1,14 @@
+---
+- name: Générer le rapport Markdown sur le contrôleur
+  delegate_to: localhost
+  become: false
+  ansible.builtin.template:
+    src: audit_report.md.j2
+    dest: "{{ audit_report_dir }}/{{ inventory_hostname }}-audit-{{ ansible_date_time.date }}.md"
+    mode: "0644"
+
+- name: Afficher le chemin du rapport généré
+  delegate_to: localhost
+  become: false
+  ansible.builtin.debug:
+    msg: "Rapport généré : {{ audit_report_dir }}/{{ inventory_hostname }}-audit-{{ ansible_date_time.date }}.md"

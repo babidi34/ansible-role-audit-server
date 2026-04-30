@@ -1,0 +1,45 @@
+---
+- name: Récupérer les infos CPU (lscpu)
+  ansible.builtin.command: lscpu
+  register: _audit_lscpu
+  changed_when: false
+  failed_when: false
+
+- name: Récupérer le load average
+  ansible.builtin.shell: cat /proc/loadavg
+  register: _audit_loadavg
+  changed_when: false
+
+- name: Récupérer l'utilisation mémoire
+  ansible.builtin.command: free -h
+  register: _audit_free
+  changed_when: false
+
+- name: Récupérer les infos mémoire détaillées
+  ansible.builtin.command: free -b
+  register: _audit_free_bytes
+  changed_when: false
+
+- name: Récupérer les partitions disque
+  ansible.builtin.command: df -hT
+  register: _audit_df
+  changed_when: false
+  become: true
+
+- name: Récupérer les inodes
+  ansible.builtin.command: df -i
+  register: _audit_df_inodes
+  changed_when: false
+  become: true
+
+- name: Récupérer la structure des disques (lsblk)
+  ansible.builtin.command: lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT,LABEL,UUID
+  register: _audit_lsblk
+  changed_when: false
+  failed_when: false
+
+- name: Récupérer les stats I/O des disques
+  ansible.builtin.shell: cat /proc/diskstats | awk '{print $3, $4, $8}' | head -20
+  register: _audit_diskstats
+  changed_when: false
+  failed_when: false

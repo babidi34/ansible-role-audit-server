@@ -1,0 +1,13 @@
+# Inventaire d'exemple pour les tests locaux avec Vagrant
+# Adapter les IPs, ports et clés SSH à votre environnement
+
+[vagrant]
+debian13-test ansible_host=127.0.0.1 ansible_port=2222 ansible_user=vagrant ansible_ssh_private_key_file=~/.ssh/id_rsa
+debian12-test ansible_host=192.168.56.182 ansible_port=2227 ansible_user=root
+ubuntu-test   ansible_host=192.168.56.181 ansible_port=2226 ansible_user=root
+debian11-test ansible_host=192.168.56.179 ansible_port=2223 ansible_user=root
+alma8-test    ansible_host=192.168.56.177 ansible_port=2225 ansible_user=root
+
+[vagrant:vars]
+ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+ansible_python_interpreter=/usr/bin/python3

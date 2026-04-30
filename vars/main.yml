@@ -1,0 +1,18 @@
+---
+# Commandes de mise à jour par famille OS
+_audit_update_cmd:
+  Debian: "apt-get -s upgrade 2>/dev/null | grep -i 'upgraded\\|newly installed\\|security'"
+  RedHat: "yum check-update --security 2>/dev/null | tail -n 30 || dnf check-update --security 2>/dev/null | tail -n 30"
+
+_audit_recent_packages_cmd:
+  Debian: >
+    grep ' install ' /var/log/dpkg.log* 2>/dev/null |
+    awk -v d="$(date -d '-{{ audit_recent_packages_days }} days' '+%Y-%m-%d')" '$1 >= d' |
+    sort -r | head -n 30
+  RedHat: >
+    rpm -qa --queryformat '%{INSTALLTIME:date} %{NAME}-%{VERSION}\n' 2>/dev/null |
+    sort -r | head -n 30
+
+_audit_pkg_manager:
+  Debian: apt
+  RedHat: "{{ 'dnf' if ansible_distribution_major_version | int >= 8 else 'yum' }}"

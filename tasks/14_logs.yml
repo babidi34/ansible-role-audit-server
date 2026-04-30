@@ -1,0 +1,50 @@
+---
+- name: Erreurs journald récentes
+  ansible.builtin.shell: >
+    journalctl -p err -n {{ audit_log_lines }} --no-pager 2>/dev/null
+  register: _audit_journald_errors
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Erreurs critiques journald (crit/alert/emerg)
+  ansible.builtin.shell: >
+    journalctl -p crit..emerg -n 20 --no-pager 2>/dev/null ||
+    echo "Aucune erreur critique récente"
+  register: _audit_journald_critical
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Logs d'authentification récents (tentatives refusées)
+  ansible.builtin.shell: |
+    logfile=""
+    for f in /var/log/auth.log /var/log/secure /var/log/audit/audit.log; do
+      [ -f "$f" ] && logfile="$f" && break
+    done
+    if [ -n "$logfile" ]; then
+      grep -iE 'failed|invalid|refused|unauthorized|error' "$logfile" 2>/dev/null |
+      tail -n 40
+    else
+      echo "Aucun log d'auth trouvé"
+    fi
+  register: _audit_auth_logs
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Détecter les agents de monitoring
+  ansible.builtin.shell: |
+    found=0
+    for svc in node_exporter prometheus grafana-agent grafana-alloy telegraf netdata zabbix-agent; do
+      status=$(systemctl is-active "$svc" 2>/dev/null)
+      if [ "$status" = "active" ]; then
+        echo "$svc: actif"
+        found=1
+      fi
+    done
+    command -v node_exporter >/dev/null 2>&1 && echo "node_exporter: binaire présent"
+    [ "$found" -eq 0 ] && echo "Aucun agent de monitoring détecté"
+  register: _audit_monitoring_agents
+  changed_when: false
+  failed_when: false

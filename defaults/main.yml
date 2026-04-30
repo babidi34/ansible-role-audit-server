@@ -1,0 +1,32 @@
+---
+# Répertoire de sortie des rapports (sur le contrôleur)
+audit_report_dir: "{{ playbook_dir }}/audit-reports"
+
+# Forcer la régénération même si le rapport existe déjà
+audit_force: false
+
+# Sections optionnelles : true / false / "auto" (détection automatique)
+audit_check_postgresql: "auto"
+audit_check_mysql: "auto"
+audit_check_rabbitmq: "auto"
+audit_check_saltstack: "auto"
+audit_check_docker: "auto"
+audit_check_nginx: "auto"
+audit_check_apache: "auto"
+
+# Recherche fichiers SUID/SGID (peut être lent sur grands systèmes)
+audit_suid_search: true
+audit_suid_paths:
+  - /usr
+  - /bin
+  - /sbin
+  - /usr/local/bin
+
+# Recherche fichiers world-writable (hors /proc /sys /dev)
+audit_world_writable_search: true
+
+# Nombre de lignes de logs à récupérer
+audit_log_lines: 50
+
+# Nombre de jours pour les packages récemment installés
+audit_recent_packages_days: 30

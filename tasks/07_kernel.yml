@@ -1,0 +1,44 @@
+---
+- name: Paramètres kernel de sécurité (sysctl)
+  ansible.builtin.shell: |
+    params=(
+      "net.ipv4.ip_forward"
+      "net.ipv4.conf.all.accept_redirects"
+      "net.ipv4.conf.default.accept_redirects"
+      "net.ipv4.conf.all.send_redirects"
+      "net.ipv4.conf.all.accept_source_route"
+      "net.ipv4.conf.all.log_martians"
+      "net.ipv4.tcp_syncookies"
+      "net.ipv4.icmp_echo_ignore_broadcasts"
+      "net.ipv6.conf.all.accept_redirects"
+      "kernel.randomize_va_space"
+      "kernel.dmesg_restrict"
+      "kernel.kptr_restrict"
+      "kernel.sysrq"
+      "kernel.core_uses_pid"
+      "fs.suid_dumpable"
+      "fs.protected_hardlinks"
+      "fs.protected_symlinks"
+    )
+    for p in "${params[@]}"; do
+      val=$(sysctl -n "$p" 2>/dev/null)
+      echo "$p = ${val:-N/A}"
+    done
+  register: _audit_sysctl_security
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Lister les modules kernel chargés
+  ansible.builtin.shell: lsmod 2>/dev/null | sort | head -n 60
+  register: _audit_lsmod
+  changed_when: false
+  failed_when: false
+
+- name: Vérifier les erreurs kernel récentes (dmesg)
+  ansible.builtin.shell: >
+    dmesg -T --level=err,crit,alert,emerg 2>/dev/null | tail -n 30
+  register: _audit_dmesg_errors
+  changed_when: false
+  failed_when: false
+  become: true

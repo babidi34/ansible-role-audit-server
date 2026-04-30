@@ -1,0 +1,28 @@
+---
+galaxy_info:
+  role_name: audit_server
+  author: babidi34
+  description: Audit complet d'un serveur Linux (lecture seule, zéro trace sur la cible)
+  license: MIT
+  min_ansible_version: "2.12"
+  platforms:
+    - name: Debian
+      versions:
+        - bullseye
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - focal
+        - jammy
+        - noble
+    - name: EL
+      versions:
+        - "8"
+        - "9"
+  categories:
+    - monitoring
+    - security
+    - system
+
+dependencies: []

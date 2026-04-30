@@ -1,0 +1,171 @@
+---
+# --- SSH ---
+- name: Lire la configuration SSH complète
+  ansible.builtin.shell: >
+    sshd -T 2>/dev/null | grep -iE
+    'permitrootlogin|passwordauthentication|pubkeyauthentication|
+    challengeresponseauthentication|allowusers|allowgroups|
+    maxauthtries|x11forwarding|usedns|port|protocol|permitemptypasswords|
+    authorizedkeysfile|logingracetime|maxsessions'
+  register: _audit_sshd_config
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Lire le fichier sshd_config brut
+  ansible.builtin.shell: grep -v '^#\|^$' /etc/ssh/sshd_config 2>/dev/null
+  register: _audit_sshd_config_raw
+  changed_when: false
+  failed_when: false
+  become: true
+
+# --- Comptes utilisateurs ---
+- name: Comptes utilisateurs (UID >= 1000)
+  ansible.builtin.shell: >
+    getent passwd | awk -F: '$3>=1000 {print $1":"$3":"$6":"$7}'
+  register: _audit_users_human
+  changed_when: false
+
+- name: Comptes avec UID 0 (root-like)
+  ansible.builtin.shell: >
+    getent passwd | awk -F: '$3==0 {print $1":"$3":"$6":"$7}'
+  register: _audit_users_root
+  changed_when: false
+
+- name: Comptes avec shell interactif
+  ansible.builtin.shell: >
+    getent passwd | awk -F: '$7 ~ /(bash|sh|zsh|fish|ksh|tcsh)$/ {print $1":"$3":"$7}'
+  register: _audit_users_shell
+  changed_when: false
+
+- name: Comptes avec mot de passe vide ou compte non verrouillé
+  ansible.builtin.shell: >
+    awk -F: '($2=="" || $2=="!") && $3>=1000 {print $1": compte sans mdp ou verrouillé"}' /etc/shadow 2>/dev/null || echo "Lecture /etc/shadow non permise"
+  register: _audit_empty_passwords
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Dernières connexions (lastlog)
+  ansible.builtin.command: lastlog
+  register: _audit_lastlog
+  changed_when: false
+  failed_when: false
+
+- name: Historique connexions récentes (last)
+  ansible.builtin.shell: last -n 25 -w 2>/dev/null
+  register: _audit_last
+  changed_when: false
+  failed_when: false
+
+- name: Tentatives de connexion échouées (lastb)
+  ansible.builtin.shell: lastb -n 20 2>/dev/null || echo "lastb non disponible ou non accessible"
+  register: _audit_lastb
+  changed_when: false
+  failed_when: false
+  become: true
+
+# --- Sudoers ---
+- name: Lire /etc/sudoers (sans commentaires)
+  ansible.builtin.shell: grep -v '^#\|^$' /etc/sudoers 2>/dev/null
+  register: _audit_sudoers
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Lister les fichiers sudoers.d
+  ansible.builtin.shell: >
+    find /etc/sudoers.d -type f -maxdepth 1 2>/dev/null | while read f;
+    do echo "=== $f ==="; grep -v '^#\|^$' "$f"; done
+  register: _audit_sudoers_d
+  changed_when: false
+  failed_when: false
+  become: true
+
+# --- Clés SSH autorisées ---
+- name: Lister les authorized_keys de tous les utilisateurs
+  ansible.builtin.shell: |
+    for user in $(getent passwd | awk -F: '$3>=1000 || $1=="root" {print $1":"$6}'); do
+      name="${user%%:*}"
+      home="${user##*:}"
+      keyfile="$home/.ssh/authorized_keys"
+      if [ -f "$keyfile" ]; then
+        echo "=== $name ($keyfile) ==="
+        cat "$keyfile" 2>/dev/null
+      fi
+    done
+  register: _audit_authorized_keys
+  changed_when: false
+  failed_when: false
+  become: true
+
+# --- Sécurité système ---
+- name: Statut fail2ban
+  ansible.builtin.shell: >
+    systemctl status fail2ban 2>/dev/null | head -n 5;
+    fail2ban-client status 2>/dev/null || echo "fail2ban-client non disponible"
+  register: _audit_fail2ban
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Statut auditd
+  ansible.builtin.shell: systemctl status auditd 2>/dev/null | head -n 5
+  register: _audit_auditd
+  changed_when: false
+  failed_when: false
+
+- name: Statut AppArmor
+  ansible.builtin.shell: >
+    aa-status 2>/dev/null | head -n 10 ||
+    systemctl status apparmor 2>/dev/null | head -n 5 ||
+    echo "AppArmor non installé"
+  register: _audit_apparmor
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Statut SELinux
+  ansible.builtin.shell: >
+    getenforce 2>/dev/null || sestatus 2>/dev/null | head -n 3 || echo "SELinux non installé"
+  register: _audit_selinux
+  changed_when: false
+  failed_when: false
+
+# --- SUID/SGID ---
+- name: Rechercher les fichiers SUID/SGID
+  ansible.builtin.shell: >
+    find {{ audit_suid_paths | join(' ') }} -xdev -perm /6000 -type f
+    -printf '%M %u %g %p\n' 2>/dev/null | sort
+  register: _audit_suid_files
+  changed_when: false
+  failed_when: false
+  become: true
+  when: audit_suid_search
+
+# --- World-writable ---
+- name: Rechercher les fichiers world-writable (hors /proc /sys /dev /run)
+  ansible.builtin.shell: >
+    find / -xdev -perm -002 -not -path '/proc/*' -not -path '/sys/*'
+    -not -path '/dev/*' -not -path '/run/*' -type f
+    -printf '%M %u %g %p\n' 2>/dev/null | sort | head -n 50
+  register: _audit_world_writable
+  changed_when: false
+  failed_when: false
+  become: true
+  when: audit_world_writable_search
+
+# --- Capabilities ---
+- name: Lister les capabilities des binaires
+  ansible.builtin.shell: getcap -r / 2>/dev/null | sort
+  register: _audit_capabilities
+  changed_when: false
+  failed_when: false
+  become: true
+
+# --- /etc/hosts ---
+- name: Lire /etc/hosts
+  ansible.builtin.shell: grep -v '^#\|^$' /etc/hosts 2>/dev/null
+  register: _audit_hosts_file
+  changed_when: false
+  failed_when: false

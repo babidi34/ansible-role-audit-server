@@ -1,0 +1,630 @@
+# Rapport d'audit serveur — {{ inventory_hostname }}
+
+**Date d'audit :** {{ _audit_datetime.stdout | default(ansible_date_time.iso8601) }}
+**Auditeur :** Ansible (lecture seule, zéro trace sur la cible)
+**Contrôleur :** {{ ansible_hostname | default('inconnu') }}
+
+---
+
+## 1. Informations générales
+
+| Paramètre | Valeur |
+|-----------|--------|
+| **Hostname** | {{ ansible_hostname }} |
+| **FQDN** | {{ _audit_fqdn.stdout | default(ansible_fqdn) | trim }} |
+| **OS** | {{ ansible_distribution }} {{ ansible_distribution_version }} ({{ ansible_distribution_release | default('') }}) |
+| **Architecture** | {{ ansible_architecture }} |
+| **Kernel** | {{ _audit_kernel_version.stdout | default(ansible_kernel) | trim }} |
+| **Virtualisation** | {{ _audit_virt_type.stdout | default('N/A') | trim }} |
+| **Timezone** | {{ _audit_timezone.stdout | default('N/A') | trim }} |
+| **Uptime** | {{ _audit_uptime.stdout | default('N/A') | trim }} |
+| **Dernier boot** | {{ _audit_last_boot.stdout | default('N/A') | trim }} |
+| **CPU logiques** | {{ _audit_nproc.stdout | default('N/A') | trim }} |
+
+---
+
+## 2. Ressources système
+
+### CPU
+
+```
+{{ _audit_lscpu.stdout | default('Non disponible') | trim }}
+```
+
+**Load average :** `{{ _audit_loadavg.stdout | default('N/A') | trim }}`
+
+### Mémoire
+
+```
+{{ _audit_free.stdout | default('Non disponible') | trim }}
+```
+
+### Disques (df -hT)
+
+```
+{{ _audit_df.stdout | default('Non disponible') | trim }}
+```
+
+### Inodes (df -i)
+
+```
+{{ _audit_df_inodes.stdout | default('Non disponible') | trim }}
+```
+
+### Structure des disques (lsblk)
+
+```
+{{ _audit_lsblk.stdout | default('Non disponible') | trim }}
+```
+
+---
+
+## 3. Services & processus
+
+### Services en échec
+
+```
+{{ _audit_services_failed.stdout | default('Aucun service en échec') | trim }}
+```
+
+### Services actifs
+
+```
+{{ _audit_services_running.stdout | default('Non disponible') | trim }}
+```
+
+### Services activés au démarrage
+
+```
+{{ _audit_services_enabled.stdout | default('Non disponible') | trim }}
+```
+
+### Timers systemd
+
+```
+{{ _audit_timers.stdout | default('Aucun timer') | trim }}
+```
+
+### Top 15 processus CPU
+
+```
+{{ _audit_top_cpu.stdout | default('Non disponible') | trim }}
+```
+
+### Top 15 processus RAM
+
+```
+{{ _audit_top_mem.stdout | default('Non disponible') | trim }}
+```
+
+---
+
+## 4. Sécurité système
+
+### Configuration SSH (sshd -T)
+
+```
+{{ _audit_sshd_config.stdout | default(_audit_sshd_config_raw.stdout) | default('Non disponible') | trim }}
+```
+
+{% set ssh_root = _audit_sshd_config.stdout | default('') | lower %}
+{% if 'permitrootlogin yes' in ssh_root %}
+> **ALERTE** : `PermitRootLogin yes` — connexion root SSH autorisée
+{% elif 'permitrootlogin prohibit-password' in ssh_root or 'permitrootlogin without-password' in ssh_root %}
+> **INFO** : Root SSH autorisé par clé uniquement (sans mot de passe)
+{% endif %}
+{% if 'passwordauthentication yes' in ssh_root %}
+> **ALERTE** : `PasswordAuthentication yes` — authentification par mot de passe activée
+{% endif %}
+
+### Comptes utilisateurs (UID ≥ 1000)
+
+```
+{{ _audit_users_human.stdout | default('Aucun compte utilisateur') | trim }}
+```
+
+### Comptes avec UID 0 (root-like)
+
+```
+{{ _audit_users_root.stdout | default('Aucun (normal)') | trim }}
+```
+
+### Comptes avec shell interactif
+
+```
+{{ _audit_users_shell.stdout | default('Aucun') | trim }}
+```
+
+### Mots de passe vides ou comptes verrouillés
+
+```
+{{ _audit_empty_passwords.stdout | default('N/A') | trim }}
+```
+
+### Sudoers (/etc/sudoers)
+
+```
+{{ _audit_sudoers.stdout | default('Non accessible') | trim }}
+```
+
+### Sudoers.d
+
+```
+{{ _audit_sudoers_d.stdout | default('Aucun fichier') | trim }}
+```
+
+### Clés SSH autorisées (authorized_keys)
+
+```
+{{ _audit_authorized_keys.stdout | default('Aucune clé trouvée') | trim }}
+```
+
+### Dernières connexions (lastlog)
+
+```
+{{ _audit_lastlog.stdout | default('Non disponible') | trim }}
+```
+
+### Historique connexions (last)
+
+```
+{{ _audit_last.stdout | default('Non disponible') | trim }}
+```
+
+### Tentatives échouées (lastb)
+
+```
+{{ _audit_lastb.stdout | default('Non disponible') | trim }}
+```
+
+### Fail2ban
+
+```
+{{ _audit_fail2ban.stdout | default('Non installé') | trim }}
+```
+
+### auditd
+
+```
+{{ _audit_auditd.stdout | default('Non installé') | trim }}
+```
+
+### AppArmor
+
+```
+{{ _audit_apparmor.stdout | default('Non installé') | trim }}
+```
+
+### SELinux
+
+```
+{{ _audit_selinux.stdout | default('Non installé') | trim }}
+```
+
+### Fichiers SUID/SGID
+
+{% if audit_suid_search %}
+```
+{{ _audit_suid_files.stdout | default('Aucun trouvé ou recherche non effectuée') | trim }}
+```
+{% else %}
+> Recherche SUID désactivée (`audit_suid_search: false`)
+{% endif %}
+
+### Fichiers world-writable
+
+{% if audit_world_writable_search %}
+```
+{{ _audit_world_writable.stdout | default('Aucun trouvé') | trim }}
+```
+{% else %}
+> Recherche world-writable désactivée
+{% endif %}
+
+### Capabilities des binaires
+
+```
+{{ _audit_capabilities.stdout | default('Aucune capability trouvée') | trim }}
+```
+
+### /etc/hosts
+
+```
+{{ _audit_hosts_file.stdout | default('Non lisible') | trim }}
+```
+
+---
+
+## 5. Réseau & firewall
+
+### Interfaces réseau
+
+```
+{{ _audit_ip_brief.stdout | default('Non disponible') | trim }}
+```
+
+### Adresses IP détaillées
+
+```
+{{ _audit_ip_addr.stdout | default('Non disponible') | trim }}
+```
+
+### Routes
+
+```
+{{ _audit_routes.stdout | default('Non disponible') | trim }}
+```
+
+### Ports en écoute
+
+```
+{{ _audit_ports.stdout | default('Non disponible') | trim }}
+```
+
+### Connexions établies
+
+```
+{{ _audit_connections.stdout | default('Aucune connexion établie') | trim }}
+```
+
+### Firewall détecté : `{{ _audit_firewall_type.stdout | default('none') | trim }}`
+
+{% if _audit_firewall_type.stdout | default('') == 'ufw' %}
+```
+{{ _audit_ufw_rules.stdout | default('Règles non disponibles') | trim }}
+```
+{% elif _audit_firewall_type.stdout | default('') == 'nftables' %}
+```
+{{ _audit_nft_rules.stdout | default('Règles non disponibles') | trim }}
+```
+{% elif _audit_firewall_type.stdout | default('') == 'iptables' %}
+```
+{{ _audit_iptables_rules.stdout | default('Règles non disponibles') | trim }}
+```
+{% else %}
+> **ALERTE** : Aucun firewall actif détecté
+{% endif %}
+
+**IP Forward :** `{{ _audit_ip_forward.stdout | default('N/A') | trim }}`
+{% if _audit_ip_forward.stdout | default('0') | trim == '1' %}
+> **INFO** : IP forwarding activé (normal pour un routeur/gateway/Docker host)
+{% endif %}
+
+---
+
+## 6. Packages & mises à jour
+
+{% if ansible_os_family == "Debian" %}
+**Nombre de packages installés :** {{ _audit_pkg_count.stdout | default('N/A') | trim }}
+
+### Mises à jour disponibles
+
+```
+{{ _audit_updates_apt.stdout | default('Aucune mise à jour disponible') | trim }}
+```
+
+### Mises à jour de sécurité
+
+```
+{{ _audit_security_updates_apt.stdout | default('Aucune') | trim }}
+```
+
+### Packages récemment installés ({{ audit_recent_packages_days }} derniers jours)
+
+```
+{{ _audit_recent_packages.stdout | default('Aucun') | trim }}
+```
+{% elif ansible_os_family == "RedHat" %}
+### Mises à jour disponibles
+
+```
+{{ _audit_updates_rh.stdout | default('Aucune mise à jour disponible') | trim }}
+```
+
+### Packages récemment installés
+
+```
+{{ _audit_recent_packages_rh.stdout | default('Aucun') | trim }}
+```
+{% endif %}
+
+---
+
+## 7. Kernel & paramètres sécurité (sysctl)
+
+```
+{{ _audit_sysctl_security.stdout | default('Non disponible') | trim }}
+```
+
+### Erreurs kernel (dmesg)
+
+```
+{{ _audit_dmesg_errors.stdout | default('Aucune erreur kernel') | trim }}
+```
+
+### Modules kernel chargés (top 60)
+
+```
+{{ _audit_lsmod.stdout | default('Non disponible') | trim }}
+```
+
+---
+
+## 8. Tâches planifiées (crontabs)
+
+### Crontab root
+
+```
+{{ _audit_crontab_root.stdout | default('Aucune') | trim }}
+```
+
+### Crontabs utilisateurs
+
+```
+{{ _audit_crontabs_users.stdout | default('Aucune') | trim }}
+```
+
+### /etc/crontab système
+
+```
+{{ _audit_crontab_system.stdout | default('Vide ou absent') | trim }}
+```
+
+### /etc/cron.d/
+
+```
+{{ _audit_cron_d.stdout | default('Vide ou absent') | trim }}
+```
+
+### /etc/cron.daily
+
+```
+{{ _audit_cron_daily.stdout | default('Vide') | trim }}
+```
+
+### /etc/cron.weekly
+
+```
+{{ _audit_cron_weekly.stdout | default('Vide') | trim }}
+```
+
+### /etc/cron.monthly
+
+```
+{{ _audit_cron_monthly.stdout | default('Vide') | trim }}
+```
+
+---
+
+## 9. Applications
+
+### Services web détectés
+
+```
+{{ _audit_web_services.stdout | default('Aucun service web détecté') | trim }}
+```
+
+{% if _audit_nginx_present.stdout | default('') == 'present' %}
+### Nginx
+
+```
+{{ _audit_nginx_info.stdout | default('Non disponible') | trim }}
+```
+{% endif %}
+
+{% if _audit_docker_present.stdout | default('') == 'present' %}
+### Docker
+
+```
+{{ _audit_docker_info.stdout | default('Non disponible') | trim }}
+```
+{% endif %}
+
+### Certificats TLS
+
+```
+{{ _audit_tls_certs.stdout | default('Aucun certificat TLS trouvé') | trim }}
+```
+
+---
+
+{% if _audit_psql_present.stdout | default('') == 'present' or audit_check_postgresql == true %}
+## 10. Base de données — PostgreSQL
+
+```
+{{ _audit_postgresql_info.stdout | default('Non disponible ou non installé') | trim }}
+```
+{% endif %}
+
+{% if _audit_mysql_present.stdout | default('') == 'present' or audit_check_mysql == true %}
+## 10b. Base de données — MySQL/MariaDB
+
+```
+{{ _audit_mysql_info.stdout | default('Non disponible ou non installé') | trim }}
+```
+{% endif %}
+
+---
+
+{% if _audit_rabbitmq_present.stdout | default('') == 'present' or audit_check_rabbitmq == true %}
+## 11. Message Broker — RabbitMQ
+
+```
+{{ _audit_rabbitmq_info.stdout | default('Non disponible ou non installé') | trim }}
+```
+{% endif %}
+
+---
+
+{% if _audit_salt_present.stdout | default('') == 'present' or audit_check_saltstack == true %}
+## 12. Orchestration — SaltStack
+
+```
+{{ _audit_salt_info.stdout | default('Non disponible') | trim }}
+```
+{% endif %}
+
+{% if _audit_ansible_version.stdout | default('absent') != 'absent' %}
+### Ansible sur la cible
+
+```
+{{ _audit_ansible_version.stdout | trim }}
+```
+{% endif %}
+
+---
+
+## 13. Backups
+
+### Fichiers de backup détectés
+
+```
+{{ _audit_backup_files.stdout | default('Aucun backup trouvé dans les chemins courants') | trim }}
+```
+
+### Outils de backup
+
+- **Restic :** {{ _audit_restic_present.stdout | default('absent') | trim }}
+- **Borg :** {{ _audit_borg_present.stdout | default('absent') | trim }}
+
+### Crons de backup
+
+```
+{{ _audit_backup_crons.stdout | default('Aucun cron de backup détecté') | trim }}
+```
+
+---
+
+## 14. Monitoring & logs
+
+### Agents de monitoring
+
+```
+{{ _audit_monitoring_agents.stdout | default('Aucun agent détecté') | trim }}
+```
+
+### Erreurs journald récentes
+
+```
+{{ _audit_journald_errors.stdout | default('Aucune erreur') | trim }}
+```
+
+### Erreurs critiques (crit/alert/emerg)
+
+```
+{{ _audit_journald_critical.stdout | default('Aucune erreur critique') | trim }}
+```
+
+### Logs d'authentification (tentatives refusées)
+
+```
+{{ _audit_auth_logs.stdout | default('Non disponible') | trim }}
+```
+
+---
+
+## 15. Résumé & points d'attention
+
+{% set alerts = [] %}
+{% set warnings = [] %}
+{% set infos = [] %}
+
+{# SSH root #}
+{% if 'permitrootlogin yes' in (_audit_sshd_config.stdout | default('') | lower) %}
+{% set _ = alerts.append('**Root SSH autorisé** (`PermitRootLogin yes`) — risque critique d\'accès root direct') %}
+{% endif %}
+
+{# Password auth #}
+{% if 'passwordauthentication yes' in (_audit_sshd_config.stdout | default('') | lower) %}
+{% set _ = alerts.append('**Authentification par mot de passe SSH activée** — brute-force possible') %}
+{% endif %}
+
+{# Services en échec #}
+{% if 'failed' in (_audit_services_failed.stdout | default('') | lower) and 'aucun' not in (_audit_services_failed.stdout | default('') | lower) %}
+{% set _ = warnings.append('**Services systemd en échec détectés** — voir section 3') %}
+{% endif %}
+
+{# Pas de firewall #}
+{% if _audit_firewall_type.stdout | default('none') | trim == 'none' %}
+{% set _ = alerts.append('**Aucun firewall actif** — le serveur est exposé sans filtrage réseau') %}
+{% endif %}
+
+{# IP forward #}
+{% if _audit_ip_forward.stdout | default('0') | trim == '1' %}
+{% set _ = infos.append('IP forwarding activé — vérifier si intentionnel') %}
+{% endif %}
+
+{# Fail2ban absent #}
+{% if 'active' not in (_audit_fail2ban.stdout | default('') | lower) %}
+{% set _ = warnings.append('**fail2ban inactif ou absent** — pas de protection contre le brute-force') %}
+{% endif %}
+
+{# auditd absent #}
+{% if 'active' not in (_audit_auditd.stdout | default('') | lower) %}
+{% set _ = infos.append('auditd inactif ou absent — pas d\'audit trail des appels système') %}
+{% endif %}
+
+{# Comptes UID 0 supplémentaires #}
+{% set uid0_lines = _audit_users_root.stdout | default('') | trim %}
+{% if uid0_lines | length > 4 and 'root:0' not in uid0_lines %}
+{% set _ = alerts.append('**Comptes avec UID 0 autres que root détectés** — vérification urgente requise') %}
+{% endif %}
+
+{# Backups absents #}
+{% if 'aucun backup' in (_audit_backup_files.stdout | default('aucun backup') | lower) %}
+{% set _ = warnings.append('**Aucun fichier de backup détecté** dans les chemins courants') %}
+{% endif %}
+
+{# Monitoring absent #}
+{% if 'aucun agent' in (_audit_monitoring_agents.stdout | default('aucun agent') | lower) %}
+{% set _ = infos.append('Aucun agent de monitoring détecté sur ce serveur') %}
+{% endif %}
+
+{# Mises à jour de sécurité #}
+{% if _audit_security_updates_apt is defined and _audit_security_updates_apt.stdout | default('') | trim | length > 5 and 'aucune' not in (_audit_security_updates_apt.stdout | default('') | lower) %}
+{% set _ = warnings.append('**Mises à jour de sécurité disponibles** — voir section 6') %}
+{% endif %}
+
+### Risques critiques (P0)
+
+{% if alerts | length > 0 %}
+{% for alert in alerts %}
+- **CRITIQUE** {{ alert }}
+{% endfor %}
+{% else %}
+> Aucun risque critique automatiquement détecté.
+{% endif %}
+
+### Risques majeurs (P1)
+
+{% if warnings | length > 0 %}
+{% for warning in warnings %}
+- **MAJEUR** {{ warning }}
+{% endfor %}
+{% else %}
+> Aucun risque majeur automatiquement détecté.
+{% endif %}
+
+### Points d'attention (P2)
+
+{% if infos | length > 0 %}
+{% for info in infos %}
+- {{ info }}
+{% endfor %}
+{% else %}
+> Aucun point d'attention détecté.
+{% endif %}
+
+---
+
+### Recommandations
+
+*À compléter manuellement après analyse du rapport.*
+
+- [ ] ...
+- [ ] ...
+- [ ] ...
+
+---
+
+*Rapport généré automatiquement le {{ ansible_date_time.iso8601 }} par ansible-role-audit-server*

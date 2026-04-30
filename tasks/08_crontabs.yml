@@ -1,0 +1,56 @@
+---
+- name: Crontab root
+  ansible.builtin.shell: crontab -l 2>/dev/null || echo "Aucune crontab root"
+  register: _audit_crontab_root
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Crontabs de tous les utilisateurs
+  ansible.builtin.shell: |
+    for user in $(getent passwd | awk -F: '$3>=1000 {print $1}'); do
+      cron=$(crontab -u "$user" -l 2>/dev/null)
+      if [ -n "$cron" ]; then
+        echo "=== crontab $user ==="
+        echo "$cron"
+      fi
+    done
+  register: _audit_crontabs_users
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Contenu /etc/cron.d/
+  ansible.builtin.shell: |
+    for f in /etc/cron.d/*; do
+      [ -f "$f" ] && echo "=== $f ===" && grep -v '^#\|^$' "$f" 2>/dev/null
+    done
+  register: _audit_cron_d
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Lister les scripts /etc/cron.daily
+  ansible.builtin.shell: ls -la /etc/cron.daily/ 2>/dev/null || echo "Aucun"
+  register: _audit_cron_daily
+  changed_when: false
+  failed_when: false
+
+- name: Lister les scripts /etc/cron.weekly
+  ansible.builtin.shell: ls -la /etc/cron.weekly/ 2>/dev/null || echo "Aucun"
+  register: _audit_cron_weekly
+  changed_when: false
+  failed_when: false
+
+- name: Lister les scripts /etc/cron.monthly
+  ansible.builtin.shell: ls -la /etc/cron.monthly/ 2>/dev/null || echo "Aucun"
+  register: _audit_cron_monthly
+  changed_when: false
+  failed_when: false
+
+- name: Contenu /etc/crontab
+  ansible.builtin.shell: grep -v '^#\|^$' /etc/crontab 2>/dev/null || echo "Vide ou absent"
+  register: _audit_crontab_system
+  changed_when: false
+  failed_when: false
+  become: true

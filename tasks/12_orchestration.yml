@@ -1,0 +1,36 @@
+---
+# --- SaltStack ---
+- name: Détecter SaltStack minion
+  ansible.builtin.shell: >
+    test -f /etc/salt/minion_id || test -f /etc/salt/minion && echo "present" || echo "absent"
+  register: _audit_salt_present
+  changed_when: false
+  failed_when: false
+
+- name: Audit SaltStack
+  ansible.builtin.shell: |
+    echo "=== Minion ID ==="
+    cat /etc/salt/minion_id 2>/dev/null ||
+    grep -E '^[[:space:]]*id:' /etc/salt/minion 2>/dev/null | head -n 1 ||
+    echo "Non trouvé"
+    echo "=== Statut service salt-minion ==="
+    systemctl status salt-minion 2>/dev/null | head -n 8 || echo "Absent"
+    echo "=== Config minion (extraits) ==="
+    grep -v '^#\|^$' /etc/salt/minion 2>/dev/null | head -n 30 || echo "Absent"
+    echo "=== Derniers logs salt-minion ==="
+    journalctl -u salt-minion --no-pager -n 30 2>/dev/null ||
+    tail -n 30 /var/log/salt/minion 2>/dev/null || echo "Aucun log trouvé"
+  register: _audit_salt_info
+  changed_when: false
+  failed_when: false
+  become: true
+  when: >
+    _audit_salt_present.stdout == "present" and
+    (audit_check_saltstack == true or audit_check_saltstack == "auto")
+
+# --- Ansible (si installé sur la cible) ---
+- name: Détecter Ansible sur la cible
+  ansible.builtin.shell: command -v ansible >/dev/null 2>&1 && ansible --version | head -n 1 || echo "absent"
+  register: _audit_ansible_version
+  changed_when: false
+  failed_when: false

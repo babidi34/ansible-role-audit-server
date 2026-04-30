@@ -1,0 +1,11 @@
+# Rapports d'audit générés (contiennent des infos système sensibles)
+tests/audit-reports/
+
+# Inventaires locaux avec IPs/clés réelles
+tests/inventory_local
+tests/inventory_prod
+
+# Fichiers temporaires
+*.retry
+.vagrant/
+*.log

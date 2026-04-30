@@ -1,0 +1,50 @@
+---
+- name: Récupérer hostname FQDN
+  ansible.builtin.command: hostname -f
+  register: _audit_fqdn
+  changed_when: false
+  failed_when: false
+
+- name: Récupérer la date et heure système
+  ansible.builtin.command: date "+%Y-%m-%d %H:%M:%S %Z"
+  register: _audit_datetime
+  changed_when: false
+
+- name: Récupérer l'uptime détaillé
+  ansible.builtin.command: uptime -p
+  register: _audit_uptime
+  changed_when: false
+  failed_when: false
+
+- name: Récupérer la date de dernier boot
+  ansible.builtin.command: who -b
+  register: _audit_last_boot
+  changed_when: false
+  failed_when: false
+
+- name: Récupérer la version du kernel
+  ansible.builtin.command: uname -r
+  register: _audit_kernel_version
+  changed_when: false
+
+- name: Récupérer uname complet
+  ansible.builtin.command: uname -a
+  register: _audit_uname_full
+  changed_when: false
+
+- name: Récupérer la timezone
+  ansible.builtin.command: timedatectl show --property=Timezone --value
+  register: _audit_timezone
+  changed_when: false
+  failed_when: false
+
+- name: Récupérer le virtualization type
+  ansible.builtin.command: systemd-detect-virt
+  register: _audit_virt_type
+  changed_when: false
+  failed_when: false
+
+- name: Récupérer le nombre de CPU logiques
+  ansible.builtin.command: nproc
+  register: _audit_nproc
+  changed_when: false

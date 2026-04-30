@@ -1,0 +1,35 @@
+---
+- name: Rechercher les fichiers de backup récents
+  ansible.builtin.shell: |
+    find /var/backups /backup /srv/backup /opt/backup /home -maxdepth 4 \
+         \( -name '*.sql' -o -name '*.sql.gz' -o -name '*.dump' \
+            -o -name '*.tar.gz' -o -name '*.tar.bz2' -o -name '*.tgz' \
+            -o -name '*backup*' -o -name '*dump*' \) \
+         -type f -printf '%TY-%Tm-%Td %TH:%TM %s %p\n' 2>/dev/null |
+    sort -r | head -n 30
+  register: _audit_backup_files
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Détecter Restic
+  ansible.builtin.shell: command -v restic >/dev/null 2>&1 && restic version || echo "absent"
+  register: _audit_restic_present
+  changed_when: false
+  failed_when: false
+
+- name: Détecter Borgbackup
+  ansible.builtin.shell: command -v borg >/dev/null 2>&1 && borg --version || echo "absent"
+  register: _audit_borg_present
+  changed_when: false
+  failed_when: false
+
+- name: Crontabs contenant des références à des backups
+  ansible.builtin.shell: |
+    (crontab -l 2>/dev/null; cat /etc/crontab 2>/dev/null;
+     cat /etc/cron.d/* 2>/dev/null) |
+    grep -iE 'backup|dump|restic|borg|rsync|pg_dump|mysqldump' || echo "Aucun cron de backup détecté"
+  register: _audit_backup_crons
+  changed_when: false
+  failed_when: false
+  become: true

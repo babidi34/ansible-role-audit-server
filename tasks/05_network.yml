@@ -1,0 +1,73 @@
+---
+- name: Lister les interfaces réseau
+  ansible.builtin.command: ip -brief addr show
+  register: _audit_ip_brief
+  changed_when: false
+
+- name: Lister les adresses IP détaillées
+  ansible.builtin.command: ip addr show
+  register: _audit_ip_addr
+  changed_when: false
+
+- name: Lister les routes
+  ansible.builtin.command: ip route show
+  register: _audit_routes
+  changed_when: false
+
+- name: Ports en écoute avec processus associés
+  ansible.builtin.shell: ss -tulpen 2>/dev/null || netstat -tulpen 2>/dev/null
+  register: _audit_ports
+  changed_when: false
+  become: true
+
+- name: Connexions établies
+  ansible.builtin.shell: ss -tnp state established 2>/dev/null | head -n 40
+  register: _audit_connections
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Détecter le firewall utilisé
+  ansible.builtin.shell: |
+    if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q 'active'; then
+      echo "ufw"
+    elif command -v nft >/dev/null 2>&1; then
+      echo "nftables"
+    elif command -v iptables >/dev/null 2>&1; then
+      echo "iptables"
+    else
+      echo "none"
+    fi
+  register: _audit_firewall_type
+  changed_when: false
+  failed_when: false
+
+- name: Récupérer les règles ufw
+  ansible.builtin.shell: ufw status verbose 2>/dev/null
+  register: _audit_ufw_rules
+  changed_when: false
+  failed_when: false
+  become: true
+  when: _audit_firewall_type.stdout == "ufw"
+
+- name: Récupérer les règles nftables
+  ansible.builtin.shell: nft list ruleset 2>/dev/null
+  register: _audit_nft_rules
+  changed_when: false
+  failed_when: false
+  become: true
+  when: _audit_firewall_type.stdout == "nftables"
+
+- name: Récupérer les règles iptables
+  ansible.builtin.shell: iptables-save 2>/dev/null
+  register: _audit_iptables_rules
+  changed_when: false
+  failed_when: false
+  become: true
+  when: _audit_firewall_type.stdout == "iptables"
+
+- name: Vérifier si ip_forward est activé
+  ansible.builtin.shell: cat /proc/sys/net/ipv4/ip_forward
+  register: _audit_ip_forward
+  changed_when: false
+  failed_when: false

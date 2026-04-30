@@ -1,0 +1,54 @@
+---
+# --- PostgreSQL ---
+- name: Détecter PostgreSQL
+  ansible.builtin.shell: command -v psql >/dev/null 2>&1 && echo "present" || echo "absent"
+  register: _audit_psql_present
+  changed_when: false
+
+- name: Audit PostgreSQL
+  ansible.builtin.shell: |
+    echo "=== Version ==="
+    psql --version 2>/dev/null
+    echo "=== Data directories ==="
+    ls -ld /var/lib/postgresql/*/ 2>/dev/null || echo "Non détecté"
+    echo "=== Bases de données ==="
+    sudo -n -u postgres psql -Atc '\l' 2>/dev/null || echo "Accès postgres requis"
+    echo "=== Rôles ==="
+    sudo -n -u postgres psql -Atc '\du' 2>/dev/null || echo "Accès postgres requis"
+    echo "=== Connexions actives ==="
+    sudo -n -u postgres psql -Atc "SELECT count(*), state, client_addr FROM pg_stat_activity GROUP BY state, client_addr ORDER BY count DESC;" 2>/dev/null || echo "N/A"
+    echo "=== Config pg_hba.conf ==="
+    find /etc/postgresql /var/lib/postgresql -name 'pg_hba.conf' 2>/dev/null | while read f; do
+      echo "--- $f ---"
+      grep -v '^#\|^$' "$f" 2>/dev/null
+    done
+  register: _audit_postgresql_info
+  changed_when: false
+  failed_when: false
+  become: true
+  when: >
+    _audit_psql_present.stdout == "present" and
+    (audit_check_postgresql == true or audit_check_postgresql == "auto")
+
+# --- MySQL/MariaDB ---
+- name: Détecter MySQL/MariaDB
+  ansible.builtin.shell: command -v mysql >/dev/null 2>&1 && echo "present" || echo "absent"
+  register: _audit_mysql_present
+  changed_when: false
+
+- name: Audit MySQL/MariaDB
+  ansible.builtin.shell: |
+    echo "=== Version ==="
+    mysql --version 2>/dev/null
+    echo "=== Statut service ==="
+    systemctl status mysql 2>/dev/null | head -n 5 ||
+    systemctl status mariadb 2>/dev/null | head -n 5
+    echo "=== Bases ==="
+    mysql -e 'SHOW DATABASES;' 2>/dev/null || echo "Connexion non permise sans credentials"
+  register: _audit_mysql_info
+  changed_when: false
+  failed_when: false
+  become: true
+  when: >
+    _audit_mysql_present.stdout == "present" and
+    (audit_check_mysql == true or audit_check_mysql == "auto")

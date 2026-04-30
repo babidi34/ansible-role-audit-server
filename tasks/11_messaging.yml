@@ -1,0 +1,33 @@
+---
+- name: Détecter RabbitMQ
+  ansible.builtin.shell: command -v rabbitmqctl >/dev/null 2>&1 && echo "present" || echo "absent"
+  register: _audit_rabbitmq_present
+  changed_when: false
+
+- name: Audit RabbitMQ
+  ansible.builtin.shell: |
+    echo "=== Version ==="
+    rabbitmqctl version 2>/dev/null || echo "N/A"
+    echo "=== Statut ==="
+    rabbitmqctl status 2>/dev/null | head -n 40 || echo "N/A"
+    echo "=== Queues ==="
+    rabbitmqctl list_queues -q name messages messages_ready messages_unacknowledged consumers 2>/dev/null | head -n 50 || echo "N/A"
+    echo "=== Policies ==="
+    rabbitmqctl list_policies 2>/dev/null || echo "N/A"
+    echo "=== VHosts ==="
+    rabbitmqctl list_vhosts 2>/dev/null || echo "N/A"
+    echo "=== Utilisateurs ==="
+    rabbitmqctl list_users 2>/dev/null || echo "N/A"
+    echo "=== Plugins actifs ==="
+    rabbitmq-plugins list -e 2>/dev/null | head -n 20 || echo "N/A"
+    echo "=== Config rabbitmq.conf ==="
+    [ -f /etc/rabbitmq/rabbitmq.conf ] && grep -v '^#\|^$' /etc/rabbitmq/rabbitmq.conf 2>/dev/null || echo "Absent"
+    echo "=== Erlang cookie (métadonnées) ==="
+    [ -f /var/lib/rabbitmq/.erlang.cookie ] && ls -l /var/lib/rabbitmq/.erlang.cookie || echo "Non trouvé"
+  register: _audit_rabbitmq_info
+  changed_when: false
+  failed_when: false
+  become: true
+  when: >
+    _audit_rabbitmq_present.stdout == "present" and
+    (audit_check_rabbitmq == true or audit_check_rabbitmq == "auto")

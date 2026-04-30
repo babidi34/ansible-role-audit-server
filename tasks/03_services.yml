@@ -1,0 +1,46 @@
+---
+- name: Lister les services actifs
+  ansible.builtin.shell: >
+    systemctl list-units --type=service --state=running --no-pager --no-legend
+    | awk '{print $1, $4}'
+  register: _audit_services_running
+  changed_when: false
+  failed_when: false
+
+- name: Lister les services en échec
+  ansible.builtin.shell: >
+    systemctl --failed --no-pager --no-legend
+    | grep '●' || echo "Aucun service en échec"
+  register: _audit_services_failed
+  changed_when: false
+  failed_when: false
+
+- name: Lister les timers systemd actifs
+  ansible.builtin.shell: >
+    systemctl list-timers --all --no-pager --no-legend
+    | head -n 30
+  register: _audit_timers
+  changed_when: false
+  failed_when: false
+
+- name: Lister les services activés au démarrage
+  ansible.builtin.shell: >
+    systemctl list-unit-files --type=service --state=enabled --no-pager --no-legend
+    | awk '{print $1}'
+  register: _audit_services_enabled
+  changed_when: false
+  failed_when: false
+
+- name: Top 15 processus par CPU
+  ansible.builtin.shell: >
+    ps axo pid,ppid,user,cmd,%cpu,%mem --sort=-%cpu
+    | head -n 16
+  register: _audit_top_cpu
+  changed_when: false
+
+- name: Top 15 processus par RAM
+  ansible.builtin.shell: >
+    ps axo pid,ppid,user,cmd,%mem,%cpu --sort=-%mem
+    | head -n 16
+  register: _audit_top_mem
+  changed_when: false

@@ -1,0 +1,56 @@
+---
+- name: Récupérer les mises à jour disponibles (Debian/Ubuntu)
+  ansible.builtin.shell: >
+    apt-get -s upgrade 2>/dev/null |
+    grep -E '^Inst' | head -n 50
+  register: _audit_updates_apt
+  changed_when: false
+  failed_when: false
+  become: true
+  when: ansible_os_family == "Debian"
+
+- name: Récupérer les mises à jour de sécurité (Debian/Ubuntu)
+  ansible.builtin.shell: >
+    apt-get -s upgrade 2>/dev/null |
+    grep -E '^Inst.*security' | head -n 30 || echo "Aucune mise à jour de sécurité"
+  register: _audit_security_updates_apt
+  changed_when: false
+  failed_when: false
+  become: true
+  when: ansible_os_family == "Debian"
+
+- name: Nombre total de packages installés (Debian)
+  ansible.builtin.shell: dpkg -l 2>/dev/null | grep '^ii' | wc -l
+  register: _audit_pkg_count
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == "Debian"
+
+- name: Packages récemment installés (Debian)
+  ansible.builtin.shell: >
+    grep ' install ' /var/log/dpkg.log 2>/dev/null |
+    awk -v d="$(date -d '-{{ audit_recent_packages_days }} days' '+%Y-%m-%d')" '$1 >= d' |
+    sort -r | head -n 30
+  register: _audit_recent_packages
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == "Debian"
+
+- name: Récupérer les mises à jour disponibles (RedHat)
+  ansible.builtin.shell: >
+    yum check-update 2>/dev/null | tail -n 30 ||
+    dnf check-update 2>/dev/null | tail -n 30
+  register: _audit_updates_rh
+  changed_when: false
+  failed_when: false
+  become: true
+  when: ansible_os_family == "RedHat"
+
+- name: Packages récemment installés (RedHat)
+  ansible.builtin.shell: >
+    rpm -qa --queryformat '%{INSTALLTIME:date} %{NAME}-%{VERSION}\n' 2>/dev/null |
+    sort -r | head -n 30
+  register: _audit_recent_packages_rh
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == "RedHat"

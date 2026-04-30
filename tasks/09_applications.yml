@@ -1,0 +1,60 @@
+---
+# --- Détection automatique des services ---
+- name: Détecter les services web actifs
+  ansible.builtin.shell: >
+    systemctl list-units --type=service --state=running --no-pager --no-legend 2>/dev/null |
+    grep -iE 'nginx|apache|httpd|gunicorn|uwsgi|node|pm2|caddy|traefik' || echo "Aucun service web détecté"
+  register: _audit_web_services
+  changed_when: false
+  failed_when: false
+
+# --- Nginx ---
+- name: Détecter nginx
+  ansible.builtin.shell: command -v nginx >/dev/null 2>&1 && echo "present" || echo "absent"
+  register: _audit_nginx_present
+  changed_when: false
+
+- name: Version et config nginx
+  ansible.builtin.shell: |
+    nginx -v 2>&1
+    nginx -T 2>/dev/null | head -n 60 || grep -v '^#\|^$' /etc/nginx/nginx.conf 2>/dev/null | head -n 40
+  register: _audit_nginx_info
+  changed_when: false
+  failed_when: false
+  become: true
+  when: _audit_nginx_present.stdout == "present" and (audit_check_nginx == true or audit_check_nginx == "auto")
+
+# --- Docker ---
+- name: Détecter Docker
+  ansible.builtin.shell: command -v docker >/dev/null 2>&1 && echo "present" || echo "absent"
+  register: _audit_docker_present
+  changed_when: false
+
+- name: Infos Docker
+  ansible.builtin.shell: |
+    docker version 2>/dev/null | grep -E 'Version|API'
+    echo "--- Containers actifs ---"
+    docker ps --format 'table {% raw %}{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}{% endraw %}' 2>/dev/null
+    echo "--- Images ---"
+    docker images --format 'table {% raw %}{{.Repository}}\t{{.Tag}}\t{{.Size}}\t{{.CreatedAt}}{% endraw %}' 2>/dev/null | head -n 20
+  register: _audit_docker_info
+  changed_when: false
+  failed_when: false
+  become: true
+  when: _audit_docker_present.stdout == "present" and (audit_check_docker == true or audit_check_docker == "auto")
+
+# --- Certificats TLS ---
+- name: Détecter les certificats TLS dans les chemins courants
+  ansible.builtin.shell: |
+    find /etc/ssl /etc/letsencrypt /etc/nginx/ssl /etc/apache2/ssl /etc/certs \
+         /home -name '*.crt' -o -name '*.pem' 2>/dev/null |
+    grep -v '/ca-certificates\|/trusted\|/private' |
+    head -n 20 | while read cert; do
+      expiry=$(openssl x509 -noout -enddate -in "$cert" 2>/dev/null | cut -d= -f2)
+      subject=$(openssl x509 -noout -subject -in "$cert" 2>/dev/null | sed 's/subject=//')
+      [ -n "$expiry" ] && echo "$cert | $subject | expire: $expiry"
+    done
+  register: _audit_tls_certs
+  changed_when: false
+  failed_when: false
+  become: true
