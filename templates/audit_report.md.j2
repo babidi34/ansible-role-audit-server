@@ -434,6 +434,8 @@
 ```
 {{ _audit_postgresql_info.stdout | default('Non disponible ou non installé') | trim }}
 ```
+
+---
 {% endif %}
 
 {% if _audit_mysql_present.stdout | default('') == 'present' or audit_check_mysql == true %}
@@ -442,9 +444,9 @@
 ```
 {{ _audit_mysql_info.stdout | default('Non disponible ou non installé') | trim }}
 ```
-{% endif %}
 
 ---
+{% endif %}
 
 {% if _audit_rabbitmq_present.stdout | default('') == 'present' or audit_check_rabbitmq == true %}
 ## 11. Message Broker — RabbitMQ
@@ -452,9 +454,9 @@
 ```
 {{ _audit_rabbitmq_info.stdout | default('Non disponible ou non installé') | trim }}
 ```
-{% endif %}
 
 ---
+{% endif %}
 
 {% if _audit_salt_present.stdout | default('') == 'present' or audit_check_saltstack == true %}
 ## 12. Orchestration — SaltStack
@@ -472,7 +474,9 @@
 ```
 {% endif %}
 
+{% if (_audit_salt_present.stdout | default('') == 'present' or audit_check_saltstack == true) or (_audit_ansible_version.stdout | default('absent') != 'absent') %}
 ---
+{% endif %}
 
 ## 13. Backups
 

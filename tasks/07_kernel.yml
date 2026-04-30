@@ -1,28 +1,30 @@
 ---
 - name: Paramètres kernel de sécurité (sysctl)
   ansible.builtin.shell: |
-    params=(
-      "net.ipv4.ip_forward"
-      "net.ipv4.conf.all.accept_redirects"
-      "net.ipv4.conf.default.accept_redirects"
-      "net.ipv4.conf.all.send_redirects"
-      "net.ipv4.conf.all.accept_source_route"
-      "net.ipv4.conf.all.log_martians"
-      "net.ipv4.tcp_syncookies"
-      "net.ipv4.icmp_echo_ignore_broadcasts"
-      "net.ipv6.conf.all.accept_redirects"
-      "kernel.randomize_va_space"
-      "kernel.dmesg_restrict"
-      "kernel.kptr_restrict"
-      "kernel.sysrq"
-      "kernel.core_uses_pid"
-      "fs.suid_dumpable"
-      "fs.protected_hardlinks"
-      "fs.protected_symlinks"
-    )
-    for p in "${params[@]}"; do
+    for p in \
+      net.ipv4.ip_forward \
+      net.ipv4.conf.all.accept_redirects \
+      net.ipv4.conf.default.accept_redirects \
+      net.ipv4.conf.all.send_redirects \
+      net.ipv4.conf.all.accept_source_route \
+      net.ipv4.conf.all.log_martians \
+      net.ipv4.tcp_syncookies \
+      net.ipv4.icmp_echo_ignore_broadcasts \
+      net.ipv6.conf.all.accept_redirects \
+      kernel.randomize_va_space \
+      kernel.dmesg_restrict \
+      kernel.kptr_restrict \
+      kernel.sysrq \
+      kernel.core_uses_pid \
+      fs.suid_dumpable \
+      fs.protected_hardlinks \
+      fs.protected_symlinks; do
       val=$(sysctl -n "$p" 2>/dev/null)
-      echo "$p = ${val:-N/A}"
+      if [ -n "$val" ]; then
+        echo "$p = $val"
+      else
+        echo "$p = N/A"
+      fi
     done
   register: _audit_sysctl_security
   changed_when: false
