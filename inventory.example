@@ -1,0 +1,17 @@
+# Inventaire d'exemple — à copier en "inventory" et adapter
+
+[servers]
+# Serveur avec utilisateur root
+mon-serveur ansible_host=1.2.3.4 ansible_user=root
+
+# Serveur avec utilisateur non-root (sudo requis)
+mon-serveur2 ansible_host=5.6.7.8 ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/id_rsa
+
+# Plusieurs serveurs d'un coup
+prod-web     ansible_host=10.0.0.1 ansible_user=root
+prod-db      ansible_host=10.0.0.2 ansible_user=root
+prod-worker  ansible_host=10.0.0.3 ansible_user=root
+
+[servers:vars]
+ansible_ssh_common_args='-o StrictHostKeyChecking=no'
+ansible_python_interpreter=/usr/bin/python3

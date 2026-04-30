@@ -72,6 +72,34 @@ Le rapport génère automatiquement une section de synthèse avec les anomalies 
 
 ---
 
+## Démarrage rapide
+
+```bash
+# 1. Installer le rôle
+ansible-galaxy install babidi34.audit_server
+
+# 2. Copier les fichiers de démarrage
+cp inventory.example inventory   # puis éditer avec vos IPs
+
+# 3. Lancer l'audit
+ansible-playbook audit.yml -i inventory
+
+# 4. Le rapport est dans ./audit-reports/<hostname>-audit-<date>.md
+```
+
+> Le repo inclut un [`audit.yml`](audit.yml) et un [`inventory.example`](inventory.example) prêts à l'emploi.
+
+### Analyser le rapport généré
+
+Utilisez le skill [`analyze-audit-report`](https://gitlab.com/babidi34/skill-forge/-/blob/main/skills/analyze-audit-report.md) dans [skill-forge](https://gitlab.com/babidi34/skill-forge) pour obtenir automatiquement une analyse priorisée des risques avec un plan d'action :
+
+```bash
+# Dans Claude Code, depuis le dossier contenant le rapport :
+/analyze-audit-report
+```
+
+---
+
 ## Installation
 
 ### Via ansible-galaxy

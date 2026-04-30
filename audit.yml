@@ -1,0 +1,19 @@
+---
+# Playbook d'audit serveur Linux
+# Usage : ansible-playbook audit.yml -i inventory
+#
+# Variables disponibles :
+#   -e audit_force=true     → régénère le rapport même s'il existe déjà
+#   -e audit_report_dir=/chemin  → dossier de sortie des rapports
+#   -l hostname             → cibler un seul serveur
+
+- name: Audit complet serveur Linux
+  hosts: all
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: ansible-role-audit-server
+      vars:
+        audit_report_dir: "{{ playbook_dir }}/audit-reports"
+        audit_force: "{{ force | default(false) }}"
