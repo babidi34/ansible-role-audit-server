@@ -43,3 +43,15 @@
   register: _audit_diskstats
   changed_when: false
   failed_when: false
+
+- name: Vérifier le swap (usage et configuration)
+  ansible.builtin.command: swapon --show
+  register: _audit_swap
+  changed_when: false
+  failed_when: false
+
+- name: Vérifier les options de montage (noexec / nosuid / nodev)
+  ansible.builtin.command: findmnt -o TARGET,FSTYPE,OPTIONS --real
+  register: _audit_mounts
+  changed_when: false
+  failed_when: false

@@ -43,6 +43,20 @@
   become: true
   when: _audit_docker_present.stdout == "present" and (audit_check_docker == true or audit_check_docker == "auto")
 
+# --- Versions des runtimes ---
+- name: Détecter les versions des runtimes installés
+  ansible.builtin.shell: |
+    for runtime in python3 python node ruby java go; do
+      path=$(command -v "$runtime" 2>/dev/null)
+      if [ -n "$path" ]; then
+        version=$("$path" --version 2>&1 | head -n 1)
+        echo "$runtime: $version (${path})"
+      fi
+    done
+  register: _audit_runtimes
+  changed_when: false
+  failed_when: false
+
 # --- Certificats TLS ---
 - name: Détecter les certificats TLS dans les chemins courants
   ansible.builtin.shell: |

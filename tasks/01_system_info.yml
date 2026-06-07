@@ -48,3 +48,23 @@
   ansible.builtin.command: nproc
   register: _audit_nproc
   changed_when: false
+
+- name: Vérifier la synchronisation NTP
+  ansible.builtin.shell: |
+    echo "=== timedatectl ==="
+    timedatectl show --property=NTPSynchronized,NTP,Timezone,TimeUSec 2>/dev/null || timedatectl 2>/dev/null | head -n 8
+    echo "=== chrony ==="
+    if command -v chronyc >/dev/null 2>&1; then
+      chronyc tracking 2>/dev/null | grep -E 'Reference|System time|Leap|NTP'
+    else
+      echo "chrony absent"
+    fi
+    echo "=== ntpq ==="
+    if command -v ntpq >/dev/null 2>&1; then
+      ntpq -p 2>/dev/null | head -n 6
+    else
+      echo "ntpq absent"
+    fi
+  register: _audit_ntp
+  changed_when: false
+  failed_when: false

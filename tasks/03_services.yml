@@ -44,3 +44,15 @@
     | head -n 16
   register: _audit_top_mem
   changed_when: false
+
+- name: Lister les unit files custom dans /etc/systemd/system/
+  ansible.builtin.shell: |
+    find /etc/systemd/system -maxdepth 1 -name '*.service' -not -name '*.wants' 2>/dev/null | sort | while read f; do
+      echo "=== $f ==="
+      grep -v '^#\|^$' "$f" 2>/dev/null
+      echo ""
+    done
+  register: _audit_custom_units
+  changed_when: false
+  failed_when: false
+  become: true

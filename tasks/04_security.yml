@@ -169,3 +169,22 @@
   register: _audit_hosts_file
   changed_when: false
   failed_when: false
+
+# --- Politique de mots de passe ---
+- name: Lire /etc/login.defs (politique de mots de passe)
+  ansible.builtin.shell: grep -v '^#\|^$' /etc/login.defs 2>/dev/null | grep -E 'PASS_|LOGIN_|ENCRYPT'
+  register: _audit_login_defs
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Lire la config PAM pour les mots de passe
+  ansible.builtin.shell: |
+    for f in /etc/pam.d/common-password /etc/pam.d/system-auth /etc/pam.d/password-auth; do
+      [ -f "$f" ] && echo "=== $f ===" && grep -v '^#\|^$' "$f" 2>/dev/null
+    done
+    [ -f /etc/security/pwquality.conf ] && echo "=== /etc/security/pwquality.conf ===" && grep -v '^#\|^$' /etc/security/pwquality.conf 2>/dev/null
+  register: _audit_pam_password
+  changed_when: false
+  failed_when: false
+  become: true

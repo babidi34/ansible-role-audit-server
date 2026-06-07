@@ -71,3 +71,15 @@
   register: _audit_ip_forward
   changed_when: false
   failed_when: false
+
+- name: Lire la configuration DNS (resolv.conf)
+  ansible.builtin.command: cat /etc/resolv.conf
+  register: _audit_resolv_conf
+  changed_when: false
+  failed_when: false
+
+- name: Vérifier la configuration systemd-resolved
+  ansible.builtin.command: resolvectl status
+  register: _audit_resolved_status
+  changed_when: false
+  failed_when: false

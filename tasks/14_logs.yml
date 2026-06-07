@@ -33,6 +33,20 @@
   failed_when: false
   become: true
 
+- name: Lister les fichiers logrotate configurés
+  ansible.builtin.find:
+    paths: /etc/logrotate.d
+    file_type: file
+  register: _audit_logrotate_files
+  failed_when: false
+
+- name: Vérifier la config logrotate principale
+  ansible.builtin.command: grep -v '^#\|^$' /etc/logrotate.conf
+  register: _audit_logrotate_conf
+  changed_when: false
+  failed_when: false
+  become: true
+
 - name: Détecter les agents de monitoring
   ansible.builtin.shell: |
     found=0

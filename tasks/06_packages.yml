@@ -54,3 +54,20 @@
   changed_when: false
   failed_when: false
   when: ansible_os_family == "RedHat"
+
+- name: Vérifier si unattended-upgrades est configuré (Debian/Ubuntu)
+  ansible.builtin.stat:
+    path: /etc/apt/apt.conf.d/50unattended-upgrades
+  register: _audit_unattended_upgrades_stat
+  when: ansible_os_family == "Debian"
+
+- name: Lire la config unattended-upgrades
+  ansible.builtin.shell: >
+    grep -v '^#\|^//' /etc/apt/apt.conf.d/20auto-upgrades 2>/dev/null;
+    grep -v '^#\|^//' /etc/apt/apt.conf.d/50unattended-upgrades 2>/dev/null |
+    grep -E 'Unattended-Upgrade|Automatic-Reboot|Mail' | head -n 15
+  register: _audit_unattended_upgrades_conf
+  changed_when: false
+  failed_when: false
+  become: true
+  when: ansible_os_family == "Debian" and _audit_unattended_upgrades_stat.stat.exists | default(false)

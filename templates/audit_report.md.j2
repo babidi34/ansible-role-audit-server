@@ -21,6 +21,12 @@
 | **Dernier boot** | {{ _audit_last_boot.stdout | default('N/A') | trim }} |
 | **CPU logiques** | {{ _audit_nproc.stdout | default('N/A') | trim }} |
 
+### Synchronisation NTP
+
+```
+{{ _audit_ntp.stdout | default('Non disponible') | trim }}
+```
+
 ---
 
 ## 2. Ressources système
@@ -56,6 +62,25 @@
 ```
 {{ _audit_lsblk.stdout | default('Non disponible') | trim }}
 ```
+
+### Swap
+
+```
+{{ _audit_swap.stdout | default('Aucun swap actif') | trim }}
+```
+
+### Options de montage
+
+```
+{{ _audit_mounts.stdout | default('Non disponible') | trim }}
+```
+
+{% set sensitive_mounts = ['/tmp', '/var/tmp', '/dev/shm'] %}
+{% for mount in sensitive_mounts %}
+{% if mount in (_audit_mounts.stdout | default('')) and 'noexec' not in (_audit_mounts.stdout | default('') | regex_search(mount + '[^\\n]*') | default('')) %}
+> **INFO** : `{{ mount }}` monté sans `noexec`
+{% endif %}
+{% endfor %}
 
 ---
 
@@ -95,6 +120,12 @@
 
 ```
 {{ _audit_top_mem.stdout | default('Non disponible') | trim }}
+```
+
+### Unit files custom (/etc/systemd/system/)
+
+```
+{{ _audit_custom_units.stdout | default('Aucun unit file custom trouvé') | trim }}
 ```
 
 ---
@@ -233,6 +264,18 @@
 {{ _audit_hosts_file.stdout | default('Non lisible') | trim }}
 ```
 
+### Politique de mots de passe (/etc/login.defs)
+
+```
+{{ _audit_login_defs.stdout | default('Non disponible') | trim }}
+```
+
+### Configuration PAM (mots de passe)
+
+```
+{{ _audit_pam_password.stdout | default('Non disponible') | trim }}
+```
+
 ---
 
 ## 5. Réseau & firewall
@@ -290,6 +333,20 @@
 > **INFO** : IP forwarding activé (normal pour un routeur/gateway/Docker host)
 {% endif %}
 
+### DNS / Résolveurs
+
+```
+{{ _audit_resolv_conf.stdout | default('Non disponible') | trim }}
+```
+
+{% if _audit_resolved_status.stdout is defined and _audit_resolved_status.stdout | trim | length > 0 %}
+### systemd-resolved
+
+```
+{{ _audit_resolved_status.stdout | trim }}
+```
+{% endif %}
+
 ---
 
 ## 6. Packages & mises à jour
@@ -314,6 +371,17 @@
 ```
 {{ _audit_recent_packages.stdout | default('Aucun') | trim }}
 ```
+
+### Mises à jour automatiques (unattended-upgrades)
+
+{% if _audit_unattended_upgrades_stat is defined and _audit_unattended_upgrades_stat.stat.exists | default(false) %}
+> Configuré
+```
+{{ _audit_unattended_upgrades_conf.stdout | default('Config non lisible') | trim }}
+```
+{% else %}
+> **INFO** : `unattended-upgrades` non configuré — mises à jour de sécurité automatiques absentes
+{% endif %}
 {% elif ansible_os_family == "RedHat" %}
 ### Mises à jour disponibles
 
@@ -397,6 +465,12 @@
 ---
 
 ## 9. Applications
+
+### Runtimes installés
+
+```
+{{ _audit_runtimes.stdout | default('Aucun runtime détecté') | trim }}
+```
 
 ### Services web détectés
 
@@ -500,6 +574,21 @@
 ---
 
 ## 14. Monitoring & logs
+
+### Logrotate
+
+**Fichiers configurés :** {{ _audit_logrotate_files.files | default([]) | length }}
+{% if _audit_logrotate_files.files | default([]) | length > 0 %}
+```
+{{ _audit_logrotate_files.files | map(attribute='path') | join('\n') }}
+```
+{% else %}
+> **INFO** : Aucune configuration logrotate trouvée dans `/etc/logrotate.d/`
+{% endif %}
+
+```
+{{ _audit_logrotate_conf.stdout | default('logrotate.conf non disponible') | trim }}
+```
 
 ### Agents de monitoring
 
