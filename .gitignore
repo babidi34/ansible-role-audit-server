@@ -1,7 +1,9 @@
 # Rapports d'audit générés (contiennent des infos système sensibles)
+audit-reports/
 tests/audit-reports/
 
 # Inventaires locaux avec IPs/clés réelles
+inventory
 tests/inventory_local
 tests/inventory_prod
 

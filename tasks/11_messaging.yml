@@ -30,4 +30,4 @@
   become: true
   when: >
     _audit_rabbitmq_present.stdout == "present" and
-    (audit_check_rabbitmq == true or audit_check_rabbitmq == "auto")
+    (audit_check_rabbitmq | bool or audit_check_rabbitmq == "auto")

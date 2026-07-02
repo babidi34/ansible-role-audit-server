@@ -12,23 +12,52 @@
   ansible.builtin.file:
     path: "{{ audit_report_dir }}"
     state: directory
-    mode: "0755"
+    mode: "0700"
 
 - name: Collecter les informations d'audit
   when: not _audit_report_stat.stat.exists or audit_force
   block:
-    - ansible.builtin.include_tasks: 01_system_info.yml
-    - ansible.builtin.include_tasks: 02_resources.yml
-    - ansible.builtin.include_tasks: 03_services.yml
-    - ansible.builtin.include_tasks: 04_security.yml
-    - ansible.builtin.include_tasks: 05_network.yml
-    - ansible.builtin.include_tasks: 06_packages.yml
-    - ansible.builtin.include_tasks: 07_kernel.yml
-    - ansible.builtin.include_tasks: 08_crontabs.yml
-    - ansible.builtin.include_tasks: 09_applications.yml
-    - ansible.builtin.include_tasks: 10_database.yml
-    - ansible.builtin.include_tasks: 11_messaging.yml
-    - ansible.builtin.include_tasks: 12_orchestration.yml
-    - ansible.builtin.include_tasks: 13_backups.yml
-    - ansible.builtin.include_tasks: 14_logs.yml
-    - ansible.builtin.include_tasks: 15_report.yml
+    - name: Inclure la collecte des informations système
+      ansible.builtin.include_tasks: 01_system_info.yml
+
+    - name: Inclure la collecte des ressources système
+      ansible.builtin.include_tasks: 02_resources.yml
+
+    - name: Inclure la collecte des services et processus
+      ansible.builtin.include_tasks: 03_services.yml
+
+    - name: Inclure la collecte sécurité
+      ansible.builtin.include_tasks: 04_security.yml
+
+    - name: Inclure la collecte réseau
+      ansible.builtin.include_tasks: 05_network.yml
+
+    - name: Inclure la collecte packages et mises à jour
+      ansible.builtin.include_tasks: 06_packages.yml
+
+    - name: Inclure la collecte kernel
+      ansible.builtin.include_tasks: 07_kernel.yml
+
+    - name: Inclure la collecte des crontabs
+      ansible.builtin.include_tasks: 08_crontabs.yml
+
+    - name: Inclure la collecte applications
+      ansible.builtin.include_tasks: 09_applications.yml
+
+    - name: Inclure la collecte bases de données
+      ansible.builtin.include_tasks: 10_database.yml
+
+    - name: Inclure la collecte brokers de messages
+      ansible.builtin.include_tasks: 11_messaging.yml
+
+    - name: Inclure la collecte orchestration
+      ansible.builtin.include_tasks: 12_orchestration.yml
+
+    - name: Inclure la collecte backups
+      ansible.builtin.include_tasks: 13_backups.yml
+
+    - name: Inclure la collecte monitoring et logs
+      ansible.builtin.include_tasks: 14_logs.yml
+
+    - name: Inclure la génération du rapport
+      ansible.builtin.include_tasks: 15_report.yml

@@ -5,7 +5,7 @@
   ansible.builtin.template:
     src: audit_report.md.j2
     dest: "{{ audit_report_dir }}/{{ inventory_hostname }}-audit-{{ ansible_date_time.date }}.md"
-    mode: "0644"
+    mode: "0600"
 
 - name: Afficher le chemin du rapport généré
   delegate_to: localhost

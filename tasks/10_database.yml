@@ -16,7 +16,12 @@
     echo "=== Rôles ==="
     sudo -n -u postgres psql -Atc '\du' 2>/dev/null || echo "Accès postgres requis"
     echo "=== Connexions actives ==="
-    sudo -n -u postgres psql -Atc "SELECT count(*), state, client_addr FROM pg_stat_activity GROUP BY state, client_addr ORDER BY count DESC;" 2>/dev/null || echo "N/A"
+    sudo -n -u postgres psql -Atc "
+      SELECT count(*), state, client_addr
+      FROM pg_stat_activity
+      GROUP BY state, client_addr
+      ORDER BY count DESC;
+    " 2>/dev/null || echo "N/A"
     echo "=== Config pg_hba.conf ==="
     find /etc/postgresql /var/lib/postgresql -name 'pg_hba.conf' 2>/dev/null | while read f; do
       echo "--- $f ---"
@@ -28,7 +33,7 @@
   become: true
   when: >
     _audit_psql_present.stdout == "present" and
-    (audit_check_postgresql == true or audit_check_postgresql == "auto")
+    (audit_check_postgresql | bool or audit_check_postgresql == "auto")
 
 # --- MySQL/MariaDB ---
 - name: Détecter MySQL/MariaDB
@@ -51,4 +56,4 @@
   become: true
   when: >
     _audit_mysql_present.stdout == "present" and
-    (audit_check_mysql == true or audit_check_mysql == "auto")
+    (audit_check_mysql | bool or audit_check_mysql == "auto")

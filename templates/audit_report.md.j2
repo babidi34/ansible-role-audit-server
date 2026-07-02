@@ -166,7 +166,7 @@
 {{ _audit_users_shell.stdout | default('Aucun') | trim }}
 ```
 
-### Mots de passe vides ou comptes verrouillés
+### Mots de passe vides ou comptes explicitement verrouillés
 
 ```
 {{ _audit_empty_passwords.stdout | default('N/A') | trim }}
@@ -659,7 +659,8 @@
 
 {# Comptes UID 0 supplémentaires #}
 {% set uid0_lines = _audit_users_root.stdout | default('') | trim %}
-{% if uid0_lines | length > 4 and 'root:0' not in uid0_lines %}
+{% set extra_uid0 = uid0_lines.split('\n') | reject('match', '^root:0:') | list %}
+{% if extra_uid0 | length > 0 %}
 {% set _ = alerts.append('**Comptes avec UID 0 autres que root détectés** — vérification urgente requise') %}
 {% endif %}
 

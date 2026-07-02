@@ -22,7 +22,7 @@
   changed_when: false
   failed_when: false
   become: true
-  when: _audit_nginx_present.stdout == "present" and (audit_check_nginx == true or audit_check_nginx == "auto")
+  when: _audit_nginx_present.stdout == "present" and (audit_check_nginx | bool or audit_check_nginx == "auto")
 
 # --- Docker ---
 - name: Détecter Docker
@@ -41,7 +41,7 @@
   changed_when: false
   failed_when: false
   become: true
-  when: _audit_docker_present.stdout == "present" and (audit_check_docker == true or audit_check_docker == "auto")
+  when: _audit_docker_present.stdout == "present" and (audit_check_docker | bool or audit_check_docker == "auto")
 
 # --- Versions des runtimes ---
 - name: Détecter les versions des runtimes installés

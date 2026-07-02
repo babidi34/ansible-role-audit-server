@@ -26,7 +26,7 @@
   become: true
   when: >
     _audit_salt_present.stdout == "present" and
-    (audit_check_saltstack == true or audit_check_saltstack == "auto")
+    (audit_check_saltstack | bool or audit_check_saltstack == "auto")
 
 # --- Ansible (si installé sur la cible) ---
 - name: Détecter Ansible sur la cible

@@ -14,6 +14,3 @@
 
   roles:
     - role: ansible-role-audit-server
-      vars:
-        audit_report_dir: "{{ playbook_dir }}/audit-reports"
-        audit_force: "{{ force | default(false) }}"

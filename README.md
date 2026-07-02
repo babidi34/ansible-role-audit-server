@@ -27,8 +27,10 @@ Toutes les tâches utilisent `changed_when: false`. Les seules écritures se fon
 ## Démarrage rapide
 
 ```bash
-# Cloner le rôle
-git clone git@gitlab.com:babidi34/ansible-role-audit-server.git ~/.ansible/roles/ansible-role-audit-server
+# Cloner le rôle dans le dossier de rôles Ansible
+mkdir -p ~/.ansible/roles
+git clone https://gitlab.com/babidi34/ansible-role-audit-server.git ~/.ansible/roles/ansible-role-audit-server
+cd ~/.ansible/roles/ansible-role-audit-server
 
 # Copier et adapter l'inventaire
 cp inventory.example inventory
@@ -39,6 +41,9 @@ ansible-playbook audit.yml -i inventory
 # Le rapport est dans :
 # ./audit-reports/<hostname>-audit-<YYYY-MM-DD>.md
 ```
+
+> Le playbook `audit.yml` référence le rôle par son nom `ansible-role-audit-server`.
+> Si vous clonez le dépôt ailleurs, définissez `ANSIBLE_ROLES_PATH` vers le dossier parent du rôle.
 
 ### Options courantes
 
@@ -149,6 +154,20 @@ Valeurs possibles : `true` (forcer), `false` (désactiver), `"auto"` (détection
 - Accès SSH avec `become: true` (sudo)
 - Aucune installation requise sur la cible
 
+---
+
+## Sécurité des rapports générés
+
+Les rapports Markdown peuvent contenir des informations sensibles : adresses IP, comptes utilisateurs, clés SSH publiques autorisées, sudoers, extraits de configuration, journaux d'authentification, noms de bases de données, chemins de certificats et chemins de sauvegarde.
+
+Par défaut :
+
+- le dossier `audit-reports/` est créé sur le contrôleur avec le mode `0700` ;
+- chaque rapport est créé avec le mode `0600` ;
+- `audit-reports/` est ignoré par Git.
+
+Ne publiez pas un rapport brut sans relecture et anonymisation.
+
 ### Distributions testées
 
 | Distribution | Versions |
@@ -215,4 +234,4 @@ ansible-role-audit-server/
 
 ## Licence
 
-MIT
+MIT — voir le fichier [LICENSE](LICENSE).

@@ -13,5 +13,4 @@ prod-db      ansible_host=10.0.0.2 ansible_user=root
 prod-worker  ansible_host=10.0.0.3 ansible_user=root
 
 [servers:vars]
-ansible_ssh_common_args='-o StrictHostKeyChecking=no'
 ansible_python_interpreter=/usr/bin/python3

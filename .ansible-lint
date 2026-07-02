@@ -1,0 +1,6 @@
+---
+skip_list:
+  # This role intentionally audits host state by running read-only system commands.
+  - command-instead-of-module
+  - command-instead-of-shell
+  - risky-shell-pipe
