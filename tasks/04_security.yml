@@ -38,9 +38,9 @@
   register: _audit_users_shell
   changed_when: false
 
-- name: Comptes avec mot de passe vide ou explicitement verrouillé
+- name: Comptes utilisateurs avec mot de passe vide
   ansible.builtin.shell: |
-    awk -F: '($2=="" || $2=="!") && $3>=1000 {print $1": mot de passe vide ou compte verrouillé"}' /etc/shadow 2>/dev/null || \
+    awk -F: '$2=="" && $3>=1000 {print $1": mot de passe vide"}' /etc/shadow 2>/dev/null || \
       echo "Lecture /etc/shadow non permise"
   register: _audit_empty_passwords
   changed_when: false

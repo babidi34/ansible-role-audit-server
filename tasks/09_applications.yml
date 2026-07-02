@@ -60,14 +60,15 @@
 # --- Certificats TLS ---
 - name: Détecter les certificats TLS dans les chemins courants
   ansible.builtin.shell: |
-    find /etc/ssl /etc/letsencrypt /etc/nginx/ssl /etc/apache2/ssl /etc/certs \
-         /home -name '*.crt' -o -name '*.pem' 2>/dev/null |
-    grep -v '/ca-certificates\|/trusted\|/private' |
+    find /etc/letsencrypt/live /etc/nginx/ssl /etc/apache2/ssl /etc/certs /home \
+         \( -name '*.crt' -o -name '*.pem' \) 2>/dev/null |
+    grep -v '/ca-certificates\|/trusted\|/private\|/fullchain.pem$\|/chain.pem$\|/ca.crt$' |
     head -n 20 | while read cert; do
       expiry=$(openssl x509 -noout -enddate -in "$cert" 2>/dev/null | cut -d= -f2)
       subject=$(openssl x509 -noout -subject -in "$cert" 2>/dev/null | sed 's/subject=//')
       [ -n "$expiry" ] && echo "$cert | $subject | expire: $expiry"
     done
+    true
   register: _audit_tls_certs
   changed_when: false
   failed_when: false

@@ -2,7 +2,7 @@
 
 **Date d'audit :** {{ _audit_datetime.stdout | default(ansible_date_time.iso8601) }}
 **Auditeur :** Ansible (lecture seule, zéro trace sur la cible)
-**Contrôleur :** {{ ansible_hostname | default('inconnu') }}
+**Contrôleur :** {{ lookup('pipe', 'hostname 2>/dev/null || hostnamectl --static 2>/dev/null || echo inconnu') | trim }}
 
 ---
 
@@ -166,10 +166,10 @@
 {{ _audit_users_shell.stdout | default('Aucun') | trim }}
 ```
 
-### Mots de passe vides ou comptes explicitement verrouillés
+### Comptes utilisateurs avec mot de passe vide
 
 ```
-{{ _audit_empty_passwords.stdout | default('N/A') | trim }}
+{{ _audit_empty_passwords.stdout | default('Aucun compte utilisateur avec mot de passe vide détecté', true) | trim }}
 ```
 
 ### Sudoers (/etc/sudoers)
@@ -193,7 +193,7 @@
 ### Dernières connexions (lastlog)
 
 ```
-{{ _audit_lastlog.stdout | default('Non disponible') | trim }}
+{{ _audit_lastlog.stdout | default('Aucun résultat lastlog', true) | trim }}
 ```
 
 ### Historique connexions (last)
@@ -497,48 +497,53 @@
 ### Certificats TLS
 
 ```
-{{ _audit_tls_certs.stdout | default('Aucun certificat TLS trouvé') | trim }}
+{{ _audit_tls_certs.stdout | default('Aucun certificat TLS applicatif trouvé dans les chemins courants', true) | trim }}
 ```
 
 ---
 
-{% if _audit_psql_present.stdout | default('') == 'present' or audit_check_postgresql == true %}
-## 10. Base de données — PostgreSQL
+{% set section = namespace(n=10) -%}
+{%- if _audit_psql_present.stdout | default('') == 'present' or audit_check_postgresql | bool %}
+## {{ section.n }}. Base de données — PostgreSQL
 
 ```
 {{ _audit_postgresql_info.stdout | default('Non disponible ou non installé') | trim }}
 ```
 
 ---
-{% endif %}
+{%- set section.n = section.n + 1 %}
+{%- endif %}
 
-{% if _audit_mysql_present.stdout | default('') == 'present' or audit_check_mysql == true %}
-## 10b. Base de données — MySQL/MariaDB
+{%- if _audit_mysql_present.stdout | default('') == 'present' or audit_check_mysql | bool %}
+## {{ section.n }}. Base de données — MySQL/MariaDB
 
 ```
 {{ _audit_mysql_info.stdout | default('Non disponible ou non installé') | trim }}
 ```
 
 ---
-{% endif %}
+{%- set section.n = section.n + 1 %}
+{%- endif %}
 
-{% if _audit_rabbitmq_present.stdout | default('') == 'present' or audit_check_rabbitmq == true %}
-## 11. Message Broker — RabbitMQ
+{%- if _audit_rabbitmq_present.stdout | default('') == 'present' or audit_check_rabbitmq | bool %}
+## {{ section.n }}. Message Broker — RabbitMQ
 
 ```
 {{ _audit_rabbitmq_info.stdout | default('Non disponible ou non installé') | trim }}
 ```
 
 ---
-{% endif %}
+{%- set section.n = section.n + 1 %}
+{%- endif %}
 
-{% if _audit_salt_present.stdout | default('') == 'present' or audit_check_saltstack == true %}
-## 12. Orchestration — SaltStack
+{%- if _audit_salt_present.stdout | default('') == 'present' or audit_check_saltstack | bool %}
+## {{ section.n }}. Orchestration — SaltStack
 
 ```
 {{ _audit_salt_info.stdout | default('Non disponible') | trim }}
 ```
-{% endif %}
+{%- set section.n = section.n + 1 %}
+{%- endif %}
 
 {% if _audit_ansible_version.stdout | default('absent') != 'absent' %}
 ### Ansible sur la cible
@@ -548,16 +553,17 @@
 ```
 {% endif %}
 
-{% if (_audit_salt_present.stdout | default('') == 'present' or audit_check_saltstack == true) or (_audit_ansible_version.stdout | default('absent') != 'absent') %}
+{% if (_audit_salt_present.stdout | default('') == 'present' or audit_check_saltstack | bool) or (_audit_ansible_version.stdout | default('absent') != 'absent') %}
 ---
 {% endif %}
 
-## 13. Backups
+## {{ section.n }}. Backups
+{% set section.n = section.n + 1 %}
 
 ### Fichiers de backup détectés
 
 ```
-{{ _audit_backup_files.stdout | default('Aucun backup trouvé dans les chemins courants') | trim }}
+{{ _audit_backup_files.stdout | default('Aucun backup trouvé dans les chemins courants', true) | trim }}
 ```
 
 ### Outils de backup
@@ -573,7 +579,8 @@
 
 ---
 
-## 14. Monitoring & logs
+## {{ section.n }}. Monitoring & logs
+{% set section.n = section.n + 1 %}
 
 ### Logrotate
 
@@ -616,68 +623,46 @@
 
 ---
 
-## 15. Résumé & points d'attention
+{% set alerts = [] -%}
+{%- set warnings = [] -%}
+{%- set infos = [] -%}
+{%- if 'permitrootlogin yes' in (_audit_sshd_config.stdout | default('') | lower) -%}
+{%- set _ = alerts.append('Root SSH autorisé (`PermitRootLogin yes`) — risque critique d\'accès root direct') -%}
+{%- endif -%}
+{%- if 'passwordauthentication yes' in (_audit_sshd_config.stdout | default('') | lower) -%}
+{%- set _ = alerts.append('Authentification par mot de passe SSH activée — brute-force possible') -%}
+{%- endif -%}
+{%- if 'failed' in (_audit_services_failed.stdout | default('') | lower) and 'aucun' not in (_audit_services_failed.stdout | default('') | lower) -%}
+{%- set _ = warnings.append('Services systemd en échec détectés — voir section 3') -%}
+{%- endif -%}
+{%- if _audit_firewall_type.stdout | default('none') | trim == 'none' -%}
+{%- set _ = alerts.append('Aucun firewall actif — le serveur est exposé sans filtrage réseau') -%}
+{%- endif -%}
+{%- if _audit_ip_forward.stdout | default('0') | trim == '1' -%}
+{%- set _ = infos.append('IP forwarding activé — vérifier si intentionnel') -%}
+{%- endif -%}
+{%- if 'active' not in (_audit_fail2ban.stdout | default('') | lower) -%}
+{%- set _ = warnings.append('fail2ban inactif ou absent — pas de protection contre le brute-force') -%}
+{%- endif -%}
+{%- if 'active' not in (_audit_auditd.stdout | default('') | lower) -%}
+{%- set _ = infos.append('auditd inactif ou absent — pas d\'audit trail des appels système') -%}
+{%- endif -%}
+{%- set uid0_lines = _audit_users_root.stdout | default('') | trim -%}
+{%- set extra_uid0 = uid0_lines.split('\n') | reject('match', '^root:0:') | list -%}
+{%- if extra_uid0 | length > 0 -%}
+{%- set _ = alerts.append('Comptes avec UID 0 autres que root détectés — vérification urgente requise') -%}
+{%- endif -%}
+{%- if _audit_backup_files.stdout | default('') | trim | length == 0 -%}
+{%- set _ = warnings.append('Aucun fichier de backup détecté dans les chemins courants') -%}
+{%- endif -%}
+{%- if 'aucun agent' in (_audit_monitoring_agents.stdout | default('aucun agent') | lower) -%}
+{%- set _ = infos.append('Aucun agent de monitoring détecté sur ce serveur') -%}
+{%- endif -%}
+{%- if _audit_security_updates_apt is defined and _audit_security_updates_apt.stdout | default('') | trim | length > 5 and 'aucune' not in (_audit_security_updates_apt.stdout | default('') | lower) -%}
+{%- set _ = warnings.append('Mises à jour de sécurité disponibles — voir section 6') -%}
+{%- endif %}
 
-{% set alerts = [] %}
-{% set warnings = [] %}
-{% set infos = [] %}
-
-{# SSH root #}
-{% if 'permitrootlogin yes' in (_audit_sshd_config.stdout | default('') | lower) %}
-{% set _ = alerts.append('**Root SSH autorisé** (`PermitRootLogin yes`) — risque critique d\'accès root direct') %}
-{% endif %}
-
-{# Password auth #}
-{% if 'passwordauthentication yes' in (_audit_sshd_config.stdout | default('') | lower) %}
-{% set _ = alerts.append('**Authentification par mot de passe SSH activée** — brute-force possible') %}
-{% endif %}
-
-{# Services en échec #}
-{% if 'failed' in (_audit_services_failed.stdout | default('') | lower) and 'aucun' not in (_audit_services_failed.stdout | default('') | lower) %}
-{% set _ = warnings.append('**Services systemd en échec détectés** — voir section 3') %}
-{% endif %}
-
-{# Pas de firewall #}
-{% if _audit_firewall_type.stdout | default('none') | trim == 'none' %}
-{% set _ = alerts.append('**Aucun firewall actif** — le serveur est exposé sans filtrage réseau') %}
-{% endif %}
-
-{# IP forward #}
-{% if _audit_ip_forward.stdout | default('0') | trim == '1' %}
-{% set _ = infos.append('IP forwarding activé — vérifier si intentionnel') %}
-{% endif %}
-
-{# Fail2ban absent #}
-{% if 'active' not in (_audit_fail2ban.stdout | default('') | lower) %}
-{% set _ = warnings.append('**fail2ban inactif ou absent** — pas de protection contre le brute-force') %}
-{% endif %}
-
-{# auditd absent #}
-{% if 'active' not in (_audit_auditd.stdout | default('') | lower) %}
-{% set _ = infos.append('auditd inactif ou absent — pas d\'audit trail des appels système') %}
-{% endif %}
-
-{# Comptes UID 0 supplémentaires #}
-{% set uid0_lines = _audit_users_root.stdout | default('') | trim %}
-{% set extra_uid0 = uid0_lines.split('\n') | reject('match', '^root:0:') | list %}
-{% if extra_uid0 | length > 0 %}
-{% set _ = alerts.append('**Comptes avec UID 0 autres que root détectés** — vérification urgente requise') %}
-{% endif %}
-
-{# Backups absents #}
-{% if 'aucun backup' in (_audit_backup_files.stdout | default('aucun backup') | lower) %}
-{% set _ = warnings.append('**Aucun fichier de backup détecté** dans les chemins courants') %}
-{% endif %}
-
-{# Monitoring absent #}
-{% if 'aucun agent' in (_audit_monitoring_agents.stdout | default('aucun agent') | lower) %}
-{% set _ = infos.append('Aucun agent de monitoring détecté sur ce serveur') %}
-{% endif %}
-
-{# Mises à jour de sécurité #}
-{% if _audit_security_updates_apt is defined and _audit_security_updates_apt.stdout | default('') | trim | length > 5 and 'aucune' not in (_audit_security_updates_apt.stdout | default('') | lower) %}
-{% set _ = warnings.append('**Mises à jour de sécurité disponibles** — voir section 6') %}
-{% endif %}
+## {{ section.n }}. Résumé & points d'attention
 
 ### Risques critiques (P0)
 

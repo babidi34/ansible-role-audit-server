@@ -7,6 +7,7 @@
             -o -name '*backup*' -o -name '*dump*' \) \
          -type f -printf '%TY-%Tm-%Td %TH:%TM %s %p\n' 2>/dev/null |
     sort -r | head -n 30
+    true
   register: _audit_backup_files
   changed_when: false
   failed_when: false

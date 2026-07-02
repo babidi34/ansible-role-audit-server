@@ -31,9 +31,9 @@
   ansible.builtin.shell: |
     if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q 'active'; then
       echo "ufw"
-    elif command -v nft >/dev/null 2>&1 && nft list ruleset 2>/dev/null | grep -qE 'chain|table'; then
+    elif command -v nft >/dev/null 2>&1 && nft list ruleset 2>/dev/null | grep -q 'hook input'; then
       echo "nftables"
-    elif command -v iptables >/dev/null 2>&1 && iptables-save 2>/dev/null | grep -qE '^-A '; then
+    elif command -v iptables >/dev/null 2>&1 && iptables-save 2>/dev/null | grep -qE '^:INPUT (DROP|REJECT)|^-A INPUT'; then
       echo "iptables"
     else
       echo "none"
